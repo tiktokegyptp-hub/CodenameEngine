@@ -19,8 +19,12 @@ class CreditsCodename extends funkin.options.OptionsScreen {
 
 	public override function new()
 	{
-		super("Codename Engine", "All the contributors of the engine! - Press RESET to update the list (One reset per 2 minutes).");
+		#if desktop super("Codename Engine", "All the contributors of the engine! - Press RESET to update the list (One reset per 2 minutes)."); #else super("Codename Engine", "All the contributors of the engine! - Press C button to update the list (One reset per 2 minutes)."); #end
 		tryUpdating(true);
+		#if mobile
+		MusicBeatState.instance.addVPad(UP_DOWN, A_B_C);
+		MusicBeatState.instance.addVPadCamera();
+		#end
 	}
 
 	// blame the secondary threads if the code has to look this bad  - Nex
@@ -38,7 +42,7 @@ class CreditsCodename extends funkin.options.OptionsScreen {
 			_canReset = true;
 			updateMenuDesc();
 		}
-		else if(_canReset && PlayerSettings.solo.controls.RESET) tryUpdating();
+		else if(_canReset && PlayerSettings.solo.controls.RESET #if mobile || MusicBeatState.instance.vPad.buttonC.justPressed #end) tryUpdating();
 	}
 
 	public function tryUpdating(forceDisplaying:Bool = false) {

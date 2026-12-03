@@ -29,7 +29,7 @@ class Main extends Sprite
 {
 	// make this empty once you guys are done with the project.
 	// good luck /gen <3 @crowplexus
-	public static final releaseCycle:String = "Beta";
+	public static final releaseCycle:String = "Legacy";
 	// add a version number in dis shid rn 
 	public static var releaseVersion(get, default):String = null;
 	public static function get_releaseVersion():String {
@@ -42,13 +42,11 @@ class Main extends Sprite
 	public static var instance:Main;
 
 	public static var modToLoad:String = null;
-	public static var forceGPUOnlyBitmapsOff:Bool = #if windows false #else true #end;
+	public static var forceGPUOnlyBitmapsOff:Bool = #if (windows || mobile) false #else true #end;
 	public static var noTerminalColor:Bool = false;
 
 	public static var scaleMode:FunkinRatioScaleMode;
-	#if !mobile
 	public static var framerateSprite:funkin.backend.system.framerate.Framerate;
-	#end
 
 	var gameWidth:Int = 1280; // Width of the game in pixels (might be less / more in actual pixels).
 	var gameHeight:Int = 720; // Height of the game in pixels (might be less / more in actual pixels).
@@ -73,14 +71,30 @@ class Main extends Sprite
 	{
 		super();
 
+	    #if mobile
+		MobileUtil.getPermissions();
+		Sys.setCwd(haxe.io.Path.addTrailingSlash(MobileUtil.getDirectory()));
+
+        if (!MobileUtil.areAssetsCopied("assets/"))
+			MobileUtil.copyAssetsFromAPK("assets/");
+
+		if (!MobileUtil.areModsCopied("mods/"))
+			MobileUtil.copyModsFromAPK("mods/");
+        #end
+
 		instance = this;
 
 		CrashHandler.init();
 
 		addChild(game = new FunkinGame(gameWidth, gameHeight, MainState, Options.framerate, Options.framerate, skipSplash, startFullscreen));
 
-		#if (!mobile && !web)
+		#if android FlxG.android.preventDefaultKeys = [BACK]; #end
+
+		#if !web
 		addChild(framerateSprite = new funkin.backend.system.framerate.Framerate());
+		#if mobile
+		FlxG.stage.window.onResize.add((w:Int, h:Int) -> framerateSprite.setScale());
+		#end
 		SystemInfo.init();
 		#end
 	}
@@ -89,7 +103,7 @@ class Main extends Sprite
 	public static var audioDisconnected:Bool = false;
 
 	public static var changeID:Int = 0;
-	public static var pathBack = #if windows
+	public static var pathBack = #if (windows || linux)
 			"../../../../"
 		#elseif mac
 			"../../../../../../../"
@@ -136,16 +150,16 @@ class Main extends Sprite
 		funkin.backend.scripting.GlobalScript.init();
 		#end
 
-		#if (sys && TEST_BUILD)
+		#if sys /*(sys && TEST_BUILD)*/
 			trace("Used cne test / cne build. Switching into source assets.");
 			#if MOD_SUPPORT
-				ModsFolder.modsPath = './${pathBack}mods/';
-				ModsFolder.addonsPath = './${pathBack}addons/';
+			ModsFolder.modsPath = #if desktop './${pathBack}mods/' #else Sys.getCwd() + '${pathBack}mods/' #end;
+			ModsFolder.addonsPath = #if desktop './${pathBack}addons/' #else Sys.getCwd() + '${pathBack}addons/' #end;
 			#end
-			Paths.assetsTree.__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('assets', './${pathBack}assets/', true));
-		#elseif USE_ADAPTED_ASSETS
-			Paths.assetsTree.__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('assets', './assets/', true));
-		#end
+		    Paths.assetsTree.__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('assets', #if desktop './${pathBack}assets/' #else Sys.getCwd() + '${pathBack}assets/' #end, true));
+			#elseif USE_ADAPTED_ASSETS
+			Paths.assetsTree.__defaultLibraries.push(ModsFolder.loadLibraryFromFolder('assets', #if desktop './assets/' #else Sys.getCwd() + 'assets/' #end, true));
+			#end
 
 
 		var lib = new AssetLibrary();
@@ -183,6 +197,7 @@ class Main extends Sprite
 
 	public static function refreshAssets() {
 		WindowUtils.resetTitle();
+		FunkinCache.instance.clearSecondLayer();
 
 		FlxSoundTray.volumeChangeSFX = Paths.sound('menu/volume');
 		FlxSoundTray.volumeUpChangeSFX = null;

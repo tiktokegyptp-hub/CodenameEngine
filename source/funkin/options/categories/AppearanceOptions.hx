@@ -1,5 +1,7 @@
 package funkin.options.categories;
 
+import flixel.util.FlxTimer;
+
 class AppearanceOptions extends OptionsScreen {
 	public override function new() {
 		super("Appearance", "Change Appearance options such as Flashing menus...");
@@ -47,7 +49,14 @@ class AppearanceOptions extends OptionsScreen {
 			"Auto Pause",
 			"If checked, switching windows will pause the game.",
 			"autoPause"));
-	}
+    #if mobile
+		  MusicBeatState.instance.removeVPad();
+		new FlxTimer().start(0.5, function(tmr:FlxTimer) {
+		  MusicBeatState.instance.addVPad(UP_DOWN, A_B);
+		  MusicBeatState.instance.addVPadCamera();
+		});
+	 #end
+}
 
 	private function __changeFPS(change:Float) {
 		// if statement cause of the flixel warning

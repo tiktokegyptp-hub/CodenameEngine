@@ -22,7 +22,7 @@ using StringTools;
 class FunkinShader extends FlxShader implements IHScriptCustomBehaviour {
 	private static var __instanceFields = Type.getInstanceFields(FunkinShader);
 
-	public var glslVer:String = "120";
+	public var glslVer:String = #if desktop "120" #else "100" #end;
 	public var fragFileName:String;
 	public var vertFileName:String;
 
@@ -31,9 +31,9 @@ class FunkinShader extends FlxShader implements IHScriptCustomBehaviour {
 	 * Accepts `#pragma header`.
 	 * @param frag Fragment source (pass `null` to use default)
 	 * @param vert Vertex source (pass `null` to use default)
-	 * @param glslVer Version of GLSL to use (defaults to 120)
+	 * @param glslVer Version of GLSL to use (defaults to 120 on desktop, to 100 on mobile)
 	 */
-	public override function new(frag:String, vert:String, glslVer:String = "120") {
+	public override function new(frag:String, vert:String, glslVer:String = #if desktop "120" #else "100" #end) {
 		if (frag == null) frag = ShaderTemplates.defaultFragmentSource;
 		if (vert == null) vert = ShaderTemplates.defaultVertexSource;
 		this.glFragmentSource = frag;
@@ -237,8 +237,16 @@ class FunkinShader extends FlxShader implements IHScriptCustomBehaviour {
 
 			var prefix = prefixBuf.toString();
 
-			var vertex = prefix + glVertexSource;
-			var fragment = prefix + glFragmentSource;
+			var fragSrc = glFragmentSource;
+			var vertSrc = glVertexSource;
+			#if mobile
+			var versionRegex = ~/^\s*#version\s+[^\r\n]+[\r\n]*/gm;
+			fragSrc = versionRegex.replace(fragSrc, "");
+			vertSrc = versionRegex.replace(vertSrc, "");
+			#end
+
+			var vertex = prefix + vertSrc;
+			var fragment = prefix + fragSrc;
 
 			var id = vertex + fragment;
 

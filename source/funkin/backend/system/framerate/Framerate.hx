@@ -21,7 +21,7 @@ class Framerate extends Sprite {
 	public static var codenameBuildField:CodenameBuildField;
 	#end
 
-	public static var fontName:String = #if windows '${Sys.getEnv("windir")}\\Fonts\\consola.ttf' #else "_sans" #end;
+	public static var fontName:String = #if windows '${Sys.getEnv("windir")}\\Fonts\\consola.ttf' #else "_typewriter" #end;
 
 	/**
 	 * 0: FPS INVISIBLE
@@ -56,7 +56,7 @@ class Framerate extends Sprite {
 
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, function(e:KeyboardEvent) {
 			switch(e.keyCode) {
-				case #if web Keyboard.NUMBER_3 #else Keyboard.F3 #end: // 3 on web or F3 on windows, linux and other things that runs code
+				case #if web Keyboard.NUMBER_3 #else Keyboard.F3 #end: // 3 on web or F3 on windows, linux or BACK on android and other things that runs code
 					debugMode = (debugMode + 1) % 3;
 			}
 		});
@@ -99,6 +99,17 @@ class Framerate extends Sprite {
 
 	var debugAlpha:Float = 0;
 	public override function __enterFrame(t:Int) {
+        #if android
+          if (TouchInput.BACK()) debugMode = (debugMode + 1) % 3;
+        #elseif ios
+          for(camera in FlxG.cameras.list) {
+             var pos = FlxG.mouse.getScreenPosition(camera);
+            if (pos.x >= 10 + offset.x && pos.x <= offset.x + 80 && pos.y >= 2 + offset.y && pos.y <= 2 + offset.y + 60) {
+               if (FlxG.mouse.justPressed) debugMode = ((debugMode + 1) % 3);
+            }
+          }
+        #end
+
 		alpha = CoolUtil.fpsLerp(alpha, debugMode > 0 ? 1 : 0, 0.5);
 		debugAlpha = CoolUtil.fpsLerp(debugAlpha, debugMode > 1 ? 1 : 0, 0.5);
 
@@ -106,8 +117,8 @@ class Framerate extends Sprite {
 		super.__enterFrame(t);
 		bgSprite.alpha = debugAlpha * 0.5;
 
-		x = 10 + offset.x;
-		y = 2 + offset.y;
+		x = #if mobile FlxG.game.x + #end 10 + offset.x;
+		y = #if mobile FlxG.game.y + #end 2 + offset.y;
 
 		var width = Math.max(fpsCounter.width, #if SHOW_BUILD_ON_FPS Math.max(memoryCounter.width, codenameBuildField.width) #else memoryCounter.width #end) + (x*2);
 		var height = #if SHOW_BUILD_ON_FPS codenameBuildField.y + codenameBuildField.height #else memoryCounter.y + memoryCounter.height #end;
@@ -132,4 +143,11 @@ class Framerate extends Sprite {
 			y = c.y + c.height + 4;
 		}
 	}
+	#if mobile
+	public inline function setScale(?scale:Float){
+		if(scale == null)
+			scale = Math.min(FlxG.stage.window.width / FlxG.width, FlxG.stage.window.height / FlxG.height);
+		    scaleX = scaleY = #if android (scale > 1 ? scale : 1) #else (scale < 1 ? scale : 1) #end;
+	}
+	#end
 }

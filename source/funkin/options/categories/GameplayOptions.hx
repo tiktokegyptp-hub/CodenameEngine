@@ -34,6 +34,13 @@ class GameplayOptions extends OptionsScreen {
 			"Camera Zoom on Beat",
 			"If unchecked, will stop the camera from zooming in every 4 beats",
 			"camZoomOnBeat"));
+	  #if mobile
+	  	  MusicBeatState.instance.removeVPad();
+		new FlxTimer().start(0.5, function(tmr:FlxTimer) {
+		  MusicBeatState.instance.addVPad(UP_DOWN, A_B);
+		  MusicBeatState.instance.addVPadCamera();
+		});
+	  #end
 	}
 
 	private function __changeOffset(offset)

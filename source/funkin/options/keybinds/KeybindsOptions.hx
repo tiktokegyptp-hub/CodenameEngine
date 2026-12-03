@@ -67,11 +67,37 @@ class KeybindsOptions extends MusicBeatSubstate {
 			]
 		},
 		{
+			name: 'Volume',
+			settings: [
+				{
+					name: 'Up',
+					control: 'VOLUME_UP'
+				},
+				{
+					name: 'Down',
+					control: 'VOLUME_DOWN'
+				},
+				{
+					name: 'Mute',
+					control: 'VOLUME_MUTE'
+				},
+			]
+		},
+		{
 			name: 'Engine',
 			settings: [
 				{
 					name: 'Switch Mod',
 					control: 'SWITCHMOD'
+				},
+			]
+		},
+		{
+			name: 'DEBUG',
+			settings: [
+				{
+					name: 'Reload',
+					control: 'DEBUG_RELOAD'
 				},
 			]
 		}
@@ -162,6 +188,16 @@ class KeybindsOptions extends MusicBeatSubstate {
 		}
 		add(alphabets);
 		add(camFollow);
+
+	    #if mobile
+		addVPad(FULL, A_B);
+		addVPadCamera();
+		#end
+
+		FlxG.sound.volumeUpKeys = [];
+		FlxG.sound.volumeDownKeys = [];
+		FlxG.sound.muteKeys = [];
+
 	}
 
 	public override function destroy() {
@@ -195,10 +231,16 @@ class KeybindsOptions extends MusicBeatSubstate {
 
 			if (controls.BACK) {
 				MusicBeatState.skipTransIn = true;
-				if (isSubState)
+				if (isSubState) {
+				  #if desktop
 					close();
-				else
+					#else
+					MusicBeatState.skipTransOut = true;
+					FlxG.resetState();
+					#end
+				} else {
 					FlxG.switchState(new OptionsMenu());
+				}
 				Options.applyKeybinds();
 				Options.save();
 				return;

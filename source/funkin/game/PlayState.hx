@@ -878,12 +878,16 @@ class PlayState extends MusicBeatState
 
 	@:dox(hide) public function startCountdown():Void
 	{
+	
+	#if mobile addMControls(); #end
+	
 		if (!_startCountdownCalled) {
 			_startCountdownCalled = true;
 			inCutscene = false;
 
 			if (scripts.event("onStartCountdown", new CancellableEvent()).cancelled) return;
 		}
+		#if mobile mcontrols.visible = true; #end
 
 		startedCountdown = true;
 		Conductor.songPosition = 0;
@@ -952,6 +956,12 @@ class PlayState extends MusicBeatState
 	{
 		scripts.call("onSongStart");
 		startingSong = false;
+
+	   #if mobile
+		addButtonPause(function() {
+		pauseGame();
+		});
+	   #end
 
 		inst.onComplete = endSong;
 
@@ -1257,6 +1267,10 @@ class PlayState extends MusicBeatState
 	{
 		scripts.call("update", [elapsed]);
 
+		#if mobile
+		PauseButtonManager.update();
+		#end
+
 		if (inCutscene) {
 			super.update(elapsed);
 			scripts.call("postUpdate", [elapsed]);
@@ -1266,16 +1280,8 @@ class PlayState extends MusicBeatState
 		if (updateRatingStuff != null)
 			updateRatingStuff();
 
-		if (canAccessDebugMenus) {
-			if (chartingMode && FlxG.keys.justPressed.SEVEN) {
-				FlxG.switchState(new funkin.editors.charter.Charter(SONG.meta.name, difficulty, false));
-			}
-			if (FlxG.keys.justPressed.F5) {
-				Logs.trace('Reloading scripts...', WARNING, YELLOW);
-				scripts.reload();
-				Logs.trace('Song scripts successfully reloaded.', WARNING, GREEN);
-			}
-		}
+		if (canAccessDebugMenus && chartingMode && FlxG.keys.justPressed.SEVEN)
+			FlxG.switchState(new funkin.editors.charter.Charter(SONG.meta.name, difficulty, false));
 
 		if (doIconBop)
 			for (icon in iconArray)
@@ -1526,6 +1532,10 @@ class PlayState extends MusicBeatState
 		}
 		inst.pause();
 		vocals.pause();
+		#if mobile
+		PauseButtonManager.hidePauseButton();
+		mcontrols.visible = false;
+		#end
 
 		if (validScore)
 		{

@@ -1,6 +1,7 @@
 package funkin.options;
 
 import funkin.options.type.OptionType;
+import flixel.util.FlxTimer;
 
 class OptionsScreen extends FlxTypedSpriteGroup<OptionType> {
 	public static var optionHeight:Float = 120;
@@ -27,7 +28,7 @@ class OptionsScreen extends FlxTypedSpriteGroup<OptionType> {
 
 		var controls = PlayerSettings.solo.controls;
 
-		changeSelection((controls.UP_P ? -1 : 0) + (controls.DOWN_P ? 1 : 0) - FlxG.mouse.wheel);
+		changeSelection((controls.UP_P ? -1 : 0) + (controls.DOWN_P ? 1 : 0) #if desktop - FlxG.mouse.wheel #end);
 		x = id * FlxG.width;
 		for(k=>option in members) {
 			if(option == null) continue;
@@ -45,18 +46,25 @@ class OptionsScreen extends FlxTypedSpriteGroup<OptionType> {
 
 		if (members.length > 0) {
 			members[curSelected].selected = true;
-			if (controls.ACCEPT || (FlxG.mouse.justReleased && Main.timeSinceFocus > 0.25))
+			if (controls.ACCEPT #if desktop || (FlxG.mouse.justReleased && Main.timeSinceFocus > 0.25) #end)
 				members[curSelected].onSelect();
 			if (controls.LEFT_P)
 				members[curSelected].onChangeSelection(-1);
 			if (controls.RIGHT_P)
 				members[curSelected].onChangeSelection(1);
 		}
-		if (controls.BACK || FlxG.mouse.justReleasedRight)
-			close();
+		if (controls.BACK #if desktop || FlxG.mouse.justReleasedRight #end)
+	  close();
 	}
 
 	public function close() {
+	  #if mobile
+	  MusicBeatState.instance.removeVPad();
+		new FlxTimer().start(0.5, function(tmr:FlxTimer) {
+		MusicBeatState.instance.addVPad(UP_DOWN, A_B);
+	  MusicBeatState.instance.addVPadCamera();
+		});
+	  #end
 		onClose(this);
 	}
 

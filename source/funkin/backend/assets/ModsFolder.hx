@@ -35,11 +35,11 @@ class ModsFolder {
 	/**
 	 * Path to the `mods` folder.
 	 */
-	public static var modsPath:String = "./mods/";
+	public static var modsPath:String = #if mobile MobileUtil.getDirectory() + "mods/" #elseif (!android && desktop) Sys.getCwd() + "./mods/" #else "./mods/" #end;
 	/**
 	 * Path to the `addons` folder.
 	 */
-	public static var addonsPath:String = "./addons/";
+	public static var addonsPath:String = #if mobile MobileUtil.getDirectory() + "addons/" #elseif (!android && desktop) Sys.getCwd() + "./addons/" #else "./addons/" #end;
 
 	/**
 	 * If accessing a file as assets/data/global/LIB_mymod.hx should redirect to mymod:assets/data/global.hx
@@ -54,6 +54,11 @@ class ModsFolder {
 	 * Initialises `mods` folder.
 	 */
 	public static function init() {
+		#if (sys && mobile)
+		if (!FileSystem.exists(modsPath)) FileSystem.createDirectory(modsPath);
+		if (!FileSystem.exists(addonsPath)) FileSystem.createDirectory(addonsPath);
+		#end
+
 		if(!getModsList().contains(Options.lastLoadedMod))
 			Options.lastLoadedMod = null;
 	}

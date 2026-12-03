@@ -175,6 +175,10 @@ class FreeplayState extends MusicBeatState
 		changeCoopMode(0, true);
 
 		interpColor = new FlxInterpolateColor(bg.color);
+		#if mobile
+		addVPad(FULL, A_B_X_Y);
+		addVPadCamera();
+		#end
 	}
 
 	#if PRELOAD_ALL
@@ -221,7 +225,7 @@ class FreeplayState extends MusicBeatState
 		if (canSelect) {
 			changeSelection((controls.UP_P ? -1 : 0) + (controls.DOWN_P ? 1 : 0) - FlxG.mouse.wheel);
 			changeDiff((controls.LEFT_P ? -1 : 0) + (controls.RIGHT_P ? 1 : 0));
-			changeCoopMode((FlxG.keys.justPressed.TAB ? 1 : 0));
+			changeCoopMode((#if mobile vPad.buttonX.justPressed || #end FlxG.keys.justPressed.TAB ? 1 : 0));
 			// putting it before so that its actually smooth
 			updateOptionsAlpha();
 		}
@@ -234,7 +238,7 @@ class FreeplayState extends MusicBeatState
 		scoreText.x = coopText.x = scoreBG.x + 4;
 		diffText.x = Std.int(scoreBG.x + ((scoreBG.width - diffText.width) / 2));
 
-		interpColor.fpsLerpTo(songs[curSelected].parsedColor, 0.0625);
+		interpColor.fpsLerpTo(songs[curSelected].color, 0.0625);
 		bg.color = interpColor.color;
 
 		#if PRELOAD_ALL
@@ -263,7 +267,7 @@ class FreeplayState extends MusicBeatState
 		}
 
 		#if sys
-		if (FlxG.keys.justPressed.EIGHT && Sys.args().contains("-livereload"))
+		if (#if mobile vPad.buttonY.justPressed || #end FlxG.keys.justPressed.EIGHT && Sys.args().contains("-livereload"))
 			convertChart();
 		#end
 
@@ -354,10 +358,17 @@ class FreeplayState extends MusicBeatState
 	 * Array containing all labels for Co-Op / Opponent modes.
 	 */
 	public var coopLabels:Array<String> = [
+		#if desktop
 		"[TAB] Solo",
 		"[TAB] Opponent Mode",
 		"[TAB] Co-Op Mode",
 		"[TAB] Co-Op Mode (Switched)"
+		#else
+		"[X] Solo",
+		"[X] Opponent Mode",
+		"[X] Co-Op Mode",
+		"[X] Co-Op Mode (Switched)"
+		#end
 	];
 
 	/**

@@ -10,9 +10,15 @@ import funkin.backend.system.Conductor;
 import funkin.backend.system.Controls;
 import funkin.options.PlayerSettings;
 import flixel.FlxSubState;
+#if mobile
+import flixel.FlxCamera;
+import flixel.input.actions.FlxActionInput;
+import funkin.mobile.controls.FlxVirtualPad;
+#end
 
 class MusicBeatSubstate extends FlxSubState implements IBeatReceiver
 {
+	public static var instance:MusicBeatSubstate;
 	private var lastBeat:Float = 0;
 	private var lastStep:Float = 0;
 
@@ -91,9 +97,37 @@ class MusicBeatSubstate extends FlxSubState implements IBeatReceiver
 	inline function get_controlsP2():Controls
 		return PlayerSettings.player2.controls;
 
+	#if mobile
+	public var vPad:FlxVirtualPad;
+	var trackedinputs:Array<FlxActionInput> = [];
+
+	public function addVPad(?DPad:FlxDPadMode, ?Action:FlxActionMode) {
+		vPad = new FlxVirtualPad(DPad, Action);
+		vPad.alpha = 0.35;
+		add(vPad);
+		controls.setUIVirtualPad(vPad, DPad, Action);
+		trackedinputs = controls.trackedUIinputs;
+		controls.trackedUIinputs = [];
+	}
+	
+	public function addVPadCamera() {
+	  var camcontrol = new FlxCamera(); 
+    FlxG.cameras.add(camcontrol, false); 
+    camcontrol.bgColor.alpha = 0; 
+    vPad.cameras = [camcontrol];
+	}
+
+	public function removeVPad() {
+	  if (vPad != null) {
+	    remove(vPad);
+	    controls.removeFlxInput(trackedinputs);
+	  }
+	}
+	#end
 
 	public function new(scriptsAllowed:Bool = true, ?scriptName:String) {
 		super();
+		instance = this;
 		this.scriptsAllowed = #if SOFTCODED_STATES scriptsAllowed #else false #end;
 		this.scriptName = scriptName;
 	}
@@ -110,6 +144,14 @@ class MusicBeatSubstate extends FlxSubState implements IBeatReceiver
 					var script = Script.create(path);
 					if (script is DummyScript) continue;
 					script.remappedNames.set(script.fileName, '$i:${script.fileName}');
+					#if mobile
+                    stateScripts.set('setVirtualPad', function(DPad:FlxDPadMode, Action:FlxActionMode, ?addPadCam = false){
+				        if (vPad == null) return;
+                                        removeVPad();
+                                        addVPad(DPad, Action);
+                                        if(addPadCam) addVPadCamera();
+					});
+				    #end
 					stateScripts.add(script);
 					script.load();
 				}
@@ -126,15 +168,19 @@ class MusicBeatSubstate extends FlxSubState implements IBeatReceiver
 			call("postUpdate", [elapsed]);
 		}
 
-		if (_requestSubStateReset)
-		{
+		// if (subState == null && (MusicBeatState.ALLOW_DEBUG_RELOAD && controls.DEBUG_RELOAD)) {
+		// 	Logs.trace("Reloading Current SubState...", INFO, YELLOW);
+		// 	var test = Type.createInstance(Type.getClass(this), [this.scriptsAllowed, this.scriptName]);
+		// 	parent.openSubState(test);
+		// }
+
+		if (_requestSubStateReset) {
 			_requestSubStateReset = false;
 			resetSubState();
 		}
+
 		if (subState != null)
-		{
 			subState.tryUpdate(elapsed);
-		}
 	}
 
 	override function close() {
@@ -171,10 +217,6 @@ class MusicBeatSubstate extends FlxSubState implements IBeatReceiver
 
 	override function update(elapsed:Float)
 	{
-		// TODO: DEBUG MODE!!
-		if (FlxG.keys.justPressed.F5) {
-			loadScript();
-		}
 		call("update", [elapsed]);
 		super.update(elapsed);
 	}
@@ -226,9 +268,18 @@ class MusicBeatSubstate extends FlxSubState implements IBeatReceiver
 	}
 
 	public override function destroy() {
+	  #if mobile
+	  controls.removeFlxInput(trackedinputs);
+	  #end
 		super.destroy();
 		call("destroy");
 		stateScripts = FlxDestroyUtil.destroy(stateScripts);
+		#if mobile
+	  if (vPad != null) {
+	    vPad.destroy();
+	    vPad = null;
+	  }
+	  #end
 	}
 
 	public override function switchTo(nextState:FlxState) {

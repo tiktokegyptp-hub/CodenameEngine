@@ -12,9 +12,17 @@ import funkin.backend.scripting.ScriptPack;
 import funkin.backend.system.interfaces.IBeatReceiver;
 import funkin.backend.system.Conductor;
 import funkin.options.PlayerSettings;
+#if mobile
+import flixel.FlxCamera;
+import flixel.input.actions.FlxActionInput;
+import funkin.mobile.controls.FlxVirtualPad;
+import funkin.mobile.controls.HitBox;
+import funkin.mobile.controls.Mobilecontrols;
+#end
 
 class MusicBeatState extends FlxState implements IBeatReceiver
 {
+    public static var instance:MusicBeatState;
 	private var lastBeat:Float = 0;
 	private var lastStep:Float = 0;
 
@@ -101,6 +109,8 @@ class MusicBeatState extends FlxState implements IBeatReceiver
 	public static var skipTransOut:Bool = false;
 	public static var skipTransIn:Bool = false;
 
+	public static var ALLOW_DEBUG_RELOAD:Bool = true;
+
 	inline function get_controls():Controls
 		return PlayerSettings.solo.controls;
 	inline function get_controlsP1():Controls
@@ -108,8 +118,73 @@ class MusicBeatState extends FlxState implements IBeatReceiver
 	inline function get_controlsP2():Controls
 		return PlayerSettings.player2.controls;
 
+	#if mobile
+	public var vPad:FlxVirtualPad;
+	public var mcontrols:HitBox;
+
+	var trackedinputs:Array<FlxActionInput> = [];
+
+	public function addVPad(?DPad:FlxDPadMode, ?Action:FlxActionMode) {
+		vPad = new FlxVirtualPad(DPad, Action);
+		vPad.alpha = 0.35;
+		add(vPad);
+		controls.setUIVirtualPad(vPad, DPad, Action);
+		trackedinputs = controls.trackedUIinputs;
+		controls.trackedUIinputs = [];
+	}
+	
+	public function addVPadCamera() {
+	  var camcontrol = new FlxCamera(); 
+      FlxG.cameras.add(camcontrol, false); 
+      camcontrol.bgColor.alpha = 0; 
+      vPad.cameras = [camcontrol];
+	}
+
+	public function removeVPad() {
+	  if (vPad != null) {
+	    remove(vPad);
+	    controls.removeFlxInput(trackedinputs);
+	  }
+	}
+	
+	public function addMControls()
+	{
+	  mcontrols = new HitBox();
+	  controls.setHitBox(mcontrols);
+
+	  trackedinputs = controls.trackedinputs;
+	  controls.trackedinputs = [];
+
+	  var camcontrol = new FlxCamera();
+	  FlxG.cameras.add(camcontrol, false);
+	  camcontrol.bgColor.alpha = 0;
+	  mcontrols.cameras = [camcontrol];
+
+	  mcontrols.visible = false;
+	  
+	  add(mcontrols);
+	}
+
+	public function removeMControls()
+	{
+	  if (mcontrols != null) {
+	    controls.removeFlxInput(trackedinputs);
+	    remove(mcontrols);
+	  }
+	}
+
+	public function addButtonPause(?onClick:Void->Void)
+	{
+		var camMobile = new FlxCamera();
+	    FlxG.cameras.add(camMobile, false);
+	    camMobile.bgColor.alpha = 0;
+		PauseButtonManager.showPauseButtonOnCamera(camMobile, null, onClick);
+	}
+	#end
+
 	public function new(scriptsAllowed:Bool = true, ?scriptName:String) {
 		super();
+		instance = this;
 		this.scriptsAllowed = #if SOFTCODED_STATES scriptsAllowed #else false #end;
 
 		if(lastStateName != (lastStateName = Type.getClassName(Type.getClass(this)))) {
@@ -131,8 +206,17 @@ class MusicBeatState extends FlxState implements IBeatReceiver
 					var script = Script.create(path);
 					if (script is DummyScript) continue;
 					script.remappedNames.set(script.fileName, '$i:${script.fileName}');
+					#if mobile
+					stateScripts.set('setVirtualPad', function(?DPad:FlxDPadMode, ?Action:FlxActionMode, ?addPadCam = false){
+						if (vPad == null) return;
+                        removeVPad();
+                        addVPad(DPad, Action);
+                        if(addPadCam) addVPadCamera();
+					});
+					#end
 					stateScripts.add(script);
 					script.load();
+
 				}
 			}
 			else stateScripts.reload();
@@ -147,16 +231,20 @@ class MusicBeatState extends FlxState implements IBeatReceiver
 			call("postUpdate", [elapsed]);
 		}
 
-		if (_requestSubStateReset)
-		{
+		if (_requestSubStateReset) {
 			_requestSubStateReset = false;
 			resetSubState();
 		}
-		if (subState != null)
-		{
-			subState.tryUpdate(elapsed);
+
+		if (/*subState == null && */(ALLOW_DEBUG_RELOAD && controls.DEBUG_RELOAD)) {
+			Logs.trace("Reloading Current State...", INFO, YELLOW);
+			FlxG.resetState();
 		}
+
+		if (subState != null)
+			subState.tryUpdate(elapsed);
 	}
+
 	override function create()
 	{
 		loadScript();
@@ -189,10 +277,6 @@ class MusicBeatState extends FlxState implements IBeatReceiver
 
 	override function update(elapsed:Float)
 	{
-		// TODO: DEBUG MODE!!
-		if (FlxG.keys.justPressed.F5) {
-			loadScript();
-		}
 		call("update", [elapsed]);
 
 		super.update(elapsed);
@@ -245,10 +329,24 @@ class MusicBeatState extends FlxState implements IBeatReceiver
 	}
 
 	public override function destroy() {
+	  #if mobile
+	  controls.removeFlxInput(trackedinputs);
+	  #end
 		super.destroy();
 		graphicCache.destroy();
 		call("destroy");
 		stateScripts = FlxDestroyUtil.destroy(stateScripts);
+		#if mobile
+	  if (vPad != null) {
+	    vPad.destroy();
+	    vPad = null;
+	  }
+	  
+	  if (mcontrols != null) {
+	    mcontrols.destroy();
+	    mcontrols = null;
+	  }
+	  #end
 	}
 
 	public override function draw() {

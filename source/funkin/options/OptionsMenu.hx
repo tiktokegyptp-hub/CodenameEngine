@@ -2,6 +2,7 @@ package funkin.options;
 
 import funkin.options.type.Checkbox;
 import haxe.xml.Access;
+import funkin.menus.MainMenuState;
 import funkin.options.type.*;
 import funkin.options.categories.*;
 import funkin.options.TreeMenu;
@@ -25,6 +26,11 @@ class OptionsMenu extends TreeMenu {
 			state: AppearanceOptions
 		},
 		{
+			name: 'Mobile Controls >',
+			desc: 'Change Mobile Controls options...',
+			state: MobileOptions
+		},
+		{
 			name: 'Miscellaneous >',
 			desc: 'Use this menu to reset save data or engine settings.',
 			state: MiscOptions
@@ -41,7 +47,6 @@ class OptionsMenu extends TreeMenu {
 		DiscordUtil.call("onMenuLoaded", ["Options Menu"]);
 
 		bg = new FlxSprite(-80).loadAnimatedGraphic(Paths.image('menus/menuBGBlue'));
-		// bg.scrollFactor.set();
 		bg.scale.set(1.15, 1.15);
 		bg.updateHitbox();
 		bg.screenCenter();
@@ -54,14 +59,26 @@ class OptionsMenu extends TreeMenu {
 				persistentUpdate = false;
 				persistentDraw = true;
 				if (o.substate is MusicBeatSubstate) {
+					#if mobile
+				  	removeVPad();
+					#end
 					openSubState(o.substate);
 				} else {
+					#if mobile
+				  	removeVPad();
+					#end
 					openSubState(Type.createInstance(o.substate, []));
 				}
 			} else {
 				if (o.state is OptionsScreen) {
+					#if mobile
+				  	removeVPad();
+					#end
 					optionsTree.add(o.state);
 				} else {
+					#if mobile
+				  	removeVPad();
+					#end
 					optionsTree.add(Type.createInstance(o.state, []));
 				}
 			}
@@ -82,8 +99,13 @@ class OptionsMenu extends TreeMenu {
 						main.add(o);
 			}
 		}
-
+      #if mobile
+	  addVPad(UP_DOWN, A_B_C);
+	  addVPadCamera();
+	  vPad.alpha = 0.5;
+	  #end
 	}
+
 
 	public override function exit() {
 		Options.save();

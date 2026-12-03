@@ -14,7 +14,11 @@ class Update {
 		if (!FileSystem.exists('.haxelib'))
 			FileSystem.createDirectory('.haxelib');
 
+		#if desktop
 		var filename = "./libs.xml";
+		#else
+		var filename = "./libs-mobile.xml";
+		#end
 		var isSilent = false;
 		for(arg in args) {
 			if (arg.startsWith("--lib=")) {
